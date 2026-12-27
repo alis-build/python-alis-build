@@ -4,6 +4,19 @@ All notable changes to this package are documented here. The format follows
 [Conventional Commits](https://www.conventionalcommits.org), and versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1](https://github.com/alis-build/python-alis-build/compare/iam/v0.2.0...iam/v0.2.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* reject identity integers outside their wire width ([890ab9c](https://github.com/alis-build/python-alis-build/commit/890ab9c7dd5fcff6adbb25316560b6345ea30062))
+* require integer seat keys in canonical form ([90ad0cd](https://github.com/alis-build/python-alis-build/commit/90ad0cd05ec00dd6ba460db53e5e5c68c74be204))
+* require patched dependencies in IAM authn and LRO cloud extras ([64bd64b](https://github.com/alis-build/python-alis-build/commit/64bd64b380cc363d15386a44e00db301a1d0a6c7))
+* require certifi 2026.10.19 or later to retain unaffected trust roots ([bd4b973](https://github.com/alis-build/python-alis-build/commit/bd4b9730d6a28927ee737c4fa1d3225305cdfa9d))
+
+### Documentation
+
+* changelog for iam/v0.2.0 ([7b9648b](https://github.com/alis-build/python-alis-build/commit/7b9648b3ad28ae7a0d066584342202e452d082f9))
 ## [0.2.0](https://github.com/alis-build/python-alis-build/compare/iam/v0.1.0...iam/v0.2.0) (2026-10-30)
 
 
