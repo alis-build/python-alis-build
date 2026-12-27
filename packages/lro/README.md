@@ -24,6 +24,11 @@ pip install alis-build-lro
 
 A deployed service wants all three: `pip install 'alis-build-lro[grpc,spanner,tasks]'`.
 
+Starting with 0.1.1, both `spanner` and `tasks` require `certifi>=2026.10.18`,
+`opentelemetry-api>=1.45.2`, `pyasn1>=0.6.5` and `urllib3>=2.8.0` for security
+fixes. The `spanner` extra also requires `sqlparse>=0.6.1`. Refresh your lockfile
+with the extras you deploy.
+
 Unlike the other packages in this monorepo, the core is not dependency-free: it
 carries `googleapis-common-protos` and `protobuf`, because
 `google.longrunning.Operation` is a protobuf message and a core that could not

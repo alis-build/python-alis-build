@@ -27,6 +27,9 @@ on:
         options: [both, pypi, github]
         default: both
 
+permissions:
+  contents: read
+
 # The release tag, whichever way the run started. Scripts read it from the
 # environment rather than interpolating the input, so it cannot inject shell.
 env:
@@ -39,17 +42,23 @@ jobs:
   # written after the tag could not be in it without publishing something the
   # tag does not point at.
   changelog:
+    needs: build
+    # Different package tags write to the same branch.
+    concurrency: release-changelog
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # git-cliff needs the whole history to know what each tag covers.
           fetch-depth: 0
           ref: ${{ github.event.repository.default_branch }}
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.14.0"
+          enable-cache: false
 
       - name: Rebuild the changelog
         run: |
@@ -58,13 +67,16 @@ jobs:
           # recognised when it happens to sit on a commit that touched the
           # package, so a docs commit landing last would silently produce an
           # "Unreleased" heading instead of the version.
-          uv run --with git-cliff git-cliff --config cliff.toml \
+          uv sync --locked --no-install-workspace --no-build
+          uv run --no-sync git-cliff --config cliff.toml \
             --include-path "packages/${package}/**" \
             --tag-pattern "${package}/v[0-9].*" \
             --tag "${GITHUB_REF_NAME}" \
             --output "packages/${package}/CHANGELOG.md"
 
       - name: Commit it if it changed
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           package="${GITHUB_REF_NAME%/v*}"
           git config user.name "github-actions[bot]"
@@ -75,7 +87,7 @@ jobs:
           fi
           git add "packages/${package}/CHANGELOG.md"
           git commit -m "docs(${package}): changelog for ${GITHUB_REF_NAME}"
-          git push origin HEAD:${{ github.event.repository.default_branch }}
+          git push origin "HEAD:${DEFAULT_BRANCH}"
 
   # Builds and checks the distributions once, so PyPI and the GitHub release
   # ship byte-identical files.
@@ -84,16 +96,19 @@ jobs:
     steps:
       - name: Check the tag is a release tag
         run: |
-          if ! echo "${TAG}" | grep -Eq '^[a-z0-9_-]+/v[0-9]+\.[0-9]+\.[0-9]+'; then
+          if [[ ! "$TAG" =~ ^[a-z0-9_-]+/v[0-9]+[.][0-9]+[.][0-9]+[a-zA-Z0-9._+-]*$ ]]; then
             echo "not a release tag: ${TAG}"; exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: refs/tags/${{ env.TAG }}
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.14.0"
+          enable-cache: false
 
-      - name: Resolve package and verify the tag matches its version
-        id: package
+      - name: Verify the tagged version and build from the locked workspace
         run: |
           tag="${TAG}"
           name="${tag%/v*}"
@@ -104,14 +119,14 @@ jobs:
           if [ "${declared}" != "${version}" ]; then
             echo "tag ${tag} does not match ${dir} version ${declared}"; exit 1
           fi
-          echo "dir=${dir}" >> "$GITHUB_OUTPUT"
-
-      - run: uv build --package "$(grep -m1 '^name = ' ${{ steps.package.outputs.dir }}/pyproject.toml | cut -d'"' -f2)" --out-dir dist
+          distribution=$(grep -m1 '^name = ' "${dir}/pyproject.toml" | cut -d'"' -f2)
+          uv lock --check
+          uv build --package "$distribution" --out-dir dist
 
       - name: Verify the wheel installs with plain pip
         run: python scripts/check_pip_install.py
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist/
@@ -126,12 +141,12 @@ jobs:
       # Required for PyPI Trusted Publishing (OIDC). No API token is stored.
       id-token: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: dist
           path: dist/
 
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   # Attaches the same files to a GitHub release, so the package is installable
   # by URL even when PyPI is unavailable. It does not wait on the PyPI job: a
@@ -143,13 +158,17 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # git-cliff needs the whole history to find the previous tag.
           fetch-depth: 0
+          persist-credentials: false
           ref: refs/tags/${{ env.TAG }}
-      - uses: astral-sh/setup-uv@v10.0.1
-      - uses: actions/download-artifact@v7
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: dist
           path: dist/
@@ -160,7 +179,8 @@ jobs:
           # --tag plus --latest gives just this release's section. --tag is
           # needed for the same reason as in the changelog job: without it a
           # tag on a commit that did not touch the package reads "Unreleased".
-          uv run --with git-cliff git-cliff --config cliff.toml \
+          uv sync --locked --no-install-workspace --no-build
+          uv run --no-sync git-cliff --config cliff.toml \
             --include-path "packages/${package}/**" \
             --tag-pattern "${package}/v[0-9].*" \
             --tag "${TAG}" \

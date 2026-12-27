@@ -18,9 +18,12 @@ lives behind an extra:
 | --- | --- | --- |
 | `alis-build-iam` | Identity, wire format, context, HTTP headers, ASGI | nothing |
 | `alis-build-iam[grpc]` | gRPC metadata and interceptors | `grpcio` |
-| `alis-build-iam[authz]` | Role and permission checks, policy fetching | `grpc-google-iam-v1` |
-| `alis-build-iam[authn]` | OAuth2/OIDC client, token verification | `httpx`, `cryptography` |
-| `alis-build-iam[all]` | everything | all of the above |
+| `alis-build-iam[authz]` | Role and permission checks, policy fetching | `grpc-google-iam-v1`, `protobuf` |
+| `alis-build-iam[authn]` | OAuth2/OIDC client, token verification | `httpx`, `cryptography`, `certifi` |
+| `alis-build-iam[authn,authz,grpc]` | everything | all of the above |
+
+Starting with 0.2.1, the `authn` extra requires `certifi>=2026.10.18` for the
+updated TLS trust store. If you use a lockfile, refresh it with the extra enabled.
 
 Importing a subpackage without its extra tells you exactly what to install.
 

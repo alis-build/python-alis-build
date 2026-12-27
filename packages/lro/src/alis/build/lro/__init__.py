@@ -28,7 +28,7 @@ from ._operation import Operation, OperationRecord
 from ._state import decode_state, encode_state
 from ._store import TASK_DEADLINE, OperationStore
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "TASK_DEADLINE",
