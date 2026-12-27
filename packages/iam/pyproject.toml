@@ -32,7 +32,7 @@ grpc = ["grpcio>=1.60"]
 # for anyone who also installs it. It pulls grpcio transitively.
 authz = ["grpc-google-iam-v1>=0.14", "protobuf>=4.25"]
 # HTTPX uses certifi by default. Keep the patched CA bundle in consumer installs.
-authn = ["certifi>=2026.10.18", "cryptography>=42", "httpx>=0.27"]
+authn = ["certifi>=2026.10.19", "cryptography>=42", "httpx>=0.27"]
 
 [project.urls]
 Homepage = "https://alisx.com/build"

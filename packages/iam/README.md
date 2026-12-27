@@ -22,7 +22,7 @@ lives behind an extra:
 | `alis-build-iam[authn]` | OAuth2/OIDC client, token verification | `httpx`, `cryptography`, `certifi` |
 | `alis-build-iam[authn,authz,grpc]` | everything | all of the above |
 
-Starting with 0.2.1, the `authn` extra requires `certifi>=2026.10.18` for the
+Starting with 0.2.1, the `authn` extra requires `certifi>=2026.10.19` for the
 updated TLS trust store. If you use a lockfile, refresh it with the extra enabled.
 
 Importing a subpackage without its extra tells you exactly what to install.
